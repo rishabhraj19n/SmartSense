@@ -14,10 +14,10 @@ https://wokwi.com/projects/483207255162930177
 ## MQTT topics
 | Topic | Direction | Purpose |
 |---|---|---|
-| rishabh/smartsense/node1/data | device to broker | Sensor readings |
-| rishabh/smartsense/node1/status | device to broker | Online/offline |
-| rishabh/smartsense/node1/alert | device to broker | Alert events |
-| rishabh/smartsense/node1/cmd | broker to device | Commands from dashboard |
+| rishabhrajj/smartsense/node1/data | device to broker | Sensor readings |
+| rishabhrajj/smartsense/node1/status | device to broker | Online/offline |
+| rishabhrajj/smartsense/node1/alert | device to broker | Alert events |
+| rishabhrajj/smartsense/node1/cmd | broker to device | Commands from dashboard |
 
 ## Data format
 ```json
