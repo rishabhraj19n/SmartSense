@@ -1,0 +1,502 @@
+[
+    {
+        "id": "mqdata",
+        "type": "mqtt in",
+        "z": "flow1",
+        "name": "sensor data",
+        "topic": "rishabhrajj/smartsense/node1/data",
+        "qos": "0",
+        "datatype": "json",
+        "broker": "broker",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 130,
+        "y": 200,
+        "wires": [
+            [
+                "fnsplit"
+            ]
+        ]
+    },
+    {
+        "id": "fnsplit",
+        "type": "function",
+        "z": "flow1",
+        "name": "split + seq check",
+        "func": "const d = msg.payload;\nif (typeof d !== 'object' || d === null || d.seq === undefined) return null;\n\nlet last     = context.get('last');\nlet received = (context.get('received') || 0) + 1;\nlet missing  = context.get('missing') || 0;\nlet buffered = context.get('buffered') || 0;\n\n// a jump in seq means readings never arrived\nif (last !== undefined && d.seq > last + 1) missing += d.seq - last - 1;\nif (d.buffered) buffered++;\n\ncontext.set('last', d.seq);\ncontext.set('received', received);\ncontext.set('missing', missing);\ncontext.set('buffered', buffered);\n\nreturn [\n  { payload: d.temp, topic: 'Temperature' },\n  { payload: d.hum,  topic: 'Humidity' },\n  { payload: d.light },\n  { payload: d.motion ? 'Motion detected' : 'No motion' },\n  { payload: received },\n  { payload: missing },\n  { payload: buffered }\n];",
+        "outputs": 7,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 340,
+        "y": 200,
+        "wires": [
+            [
+                "gtemp",
+                "chart"
+            ],
+            [
+                "ghum",
+                "chart"
+            ],
+            [
+                "glight"
+            ],
+            [
+                "tmotion"
+            ],
+            [
+                "trecv"
+            ],
+            [
+                "tmiss"
+            ],
+            [
+                "tbuf"
+            ]
+        ]
+    },
+    {
+        "id": "gtemp",
+        "type": "ui-gauge",
+        "z": "flow1",
+        "name": "",
+        "group": "ssgroup",
+        "order": 1,
+        "width": "4",
+        "height": "4",
+        "gtype": "gauge-half",
+        "gstyle": "needle",
+        "title": "Temperature",
+        "units": "°C",
+        "icon": "",
+        "prefix": "",
+        "suffix": "",
+        "segments": [
+            {
+                "from": "0",
+                "color": "#5cd65c"
+            },
+            {
+                "from": "35",
+                "color": "#ffc800"
+            },
+            {
+                "from": "40",
+                "color": "#ea5353"
+            }
+        ],
+        "min": 0,
+        "max": 60,
+        "sizeThickness": 16,
+        "sizeGap": 4,
+        "sizeKeyThickness": 8,
+        "styleRounded": true,
+        "styleGlow": false,
+        "className": "",
+        "x": 620,
+        "y": 60,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "ghum",
+        "type": "ui-gauge",
+        "z": "flow1",
+        "name": "",
+        "group": "ssgroup",
+        "order": 2,
+        "width": "4",
+        "height": "4",
+        "gtype": "gauge-half",
+        "gstyle": "needle",
+        "title": "Humidity",
+        "units": "%",
+        "icon": "",
+        "prefix": "",
+        "suffix": "",
+        "segments": [
+            {
+                "from": "0",
+                "color": "#0094ce"
+            }
+        ],
+        "min": 0,
+        "max": 100,
+        "sizeThickness": 16,
+        "sizeGap": 4,
+        "sizeKeyThickness": 8,
+        "styleRounded": true,
+        "styleGlow": false,
+        "className": "",
+        "x": 620,
+        "y": 100,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "glight",
+        "type": "ui-gauge",
+        "z": "flow1",
+        "name": "",
+        "group": "ssgroup",
+        "order": 3,
+        "width": "4",
+        "height": "4",
+        "gtype": "gauge-half",
+        "gstyle": "needle",
+        "title": "Light (ADC)",
+        "units": "",
+        "icon": "",
+        "prefix": "",
+        "suffix": "",
+        "segments": [
+            {
+                "from": "0",
+                "color": "#0094ce"
+            }
+        ],
+        "min": 0,
+        "max": 4095,
+        "sizeThickness": 16,
+        "sizeGap": 4,
+        "sizeKeyThickness": 8,
+        "styleRounded": true,
+        "styleGlow": false,
+        "className": "",
+        "x": 630,
+        "y": 140,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "chart",
+        "type": "ui-chart",
+        "z": "flow1",
+        "group": "ssgroup",
+        "name": "",
+        "label": "Temperature and humidity",
+        "order": 4,
+        "chartType": "line",
+        "category": "topic",
+        "categoryType": "msg",
+        "xAxisLabel": "",
+        "xAxisProperty": "",
+        "xAxisPropertyType": "timestamp",
+        "xAxisType": "time",
+        "xAxisFormat": "",
+        "xAxisFormatType": "auto",
+        "xmin": "",
+        "xmax": "",
+        "yAxisLabel": "",
+        "yAxisProperty": "payload",
+        "yAxisPropertyType": "msg",
+        "ymin": "",
+        "ymax": "",
+        "action": "append",
+        "stackSeries": false,
+        "pointShape": "circle",
+        "pointRadius": 2,
+        "showLegend": true,
+        "removeOlder": 5,
+        "removeOlderUnit": "60",
+        "removeOlderPoints": "",
+        "colors": [
+            "#0095ff",
+            "#ff0000",
+            "#ff7f0e",
+            "#2ca02c",
+            "#a347e1",
+            "#d62728",
+            "#ff9896",
+            "#9467bd",
+            "#c5b0d5"
+        ],
+        "textColor": [
+            "#666666"
+        ],
+        "textColorDefault": true,
+        "gridColor": [
+            "#e5e5e5"
+        ],
+        "gridColorDefault": true,
+        "width": "12",
+        "height": "6",
+        "className": "",
+        "interpolation": "linear",
+        "x": 610,
+        "y": 180,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "tmotion",
+        "type": "ui-text",
+        "z": "flow1",
+        "group": "ssgroup",
+        "order": 5,
+        "width": "4",
+        "height": "1",
+        "name": "",
+        "label": "Motion",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": false,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 620,
+        "y": 220,
+        "wires": []
+    },
+    {
+        "id": "trecv",
+        "type": "ui-text",
+        "z": "flow1",
+        "group": "ssgroup",
+        "order": 6,
+        "width": "4",
+        "height": "1",
+        "name": "",
+        "label": "Readings received",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": false,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 640,
+        "y": 260,
+        "wires": []
+    },
+    {
+        "id": "tmiss",
+        "type": "ui-text",
+        "z": "flow1",
+        "group": "ssgroup",
+        "order": 7,
+        "width": "4",
+        "height": "1",
+        "name": "",
+        "label": "Missing readings",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": false,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 630,
+        "y": 300,
+        "wires": []
+    },
+    {
+        "id": "tbuf",
+        "type": "ui-text",
+        "z": "flow1",
+        "group": "ssgroup",
+        "order": 8,
+        "width": "4",
+        "height": "1",
+        "name": "",
+        "label": "Delivered from buffer",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": false,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 650,
+        "y": 340,
+        "wires": []
+    },
+    {
+        "id": "mqstat",
+        "type": "mqtt in",
+        "z": "flow1",
+        "name": "device status",
+        "topic": "rishabhrajj/smartsense/node1/status",
+        "qos": "0",
+        "datatype": "utf8",
+        "broker": "broker",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 130,
+        "y": 400,
+        "wires": [
+            [
+                "tstat"
+            ]
+        ]
+    },
+    {
+        "id": "tstat",
+        "type": "ui-text",
+        "z": "flow1",
+        "group": "ssgroup",
+        "order": 9,
+        "width": "4",
+        "height": "1",
+        "name": "",
+        "label": "Device status",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": false,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 620,
+        "y": 400,
+        "wires": []
+    },
+    {
+        "id": "broker",
+        "type": "mqtt-broker",
+        "name": "HiveMQ public",
+        "broker": "broker.hivemq.com",
+        "port": "1883",
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthRetain": "false",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closeRetain": "false",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willRetain": "false",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "ssgroup",
+        "type": "ui-group",
+        "name": "Live building data",
+        "page": "sspage",
+        "width": "12",
+        "height": "1",
+        "order": 1,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false"
+    },
+    {
+        "id": "sspage",
+        "type": "ui-page",
+        "name": "SmartSense",
+        "ui": "ssbase",
+        "path": "/page1",
+        "icon": "home",
+        "layout": "grid",
+        "theme": "sstheme",
+        "breakpoints": [
+            {
+                "name": "Default",
+                "px": "0",
+                "cols": "3"
+            },
+            {
+                "name": "Tablet",
+                "px": "576",
+                "cols": "6"
+            },
+            {
+                "name": "Small Desktop",
+                "px": "768",
+                "cols": "9"
+            },
+            {
+                "name": "Desktop",
+                "px": "1024",
+                "cols": "12"
+            }
+        ],
+        "order": 1,
+        "className": "",
+        "visible": "true",
+        "disabled": "false"
+    },
+    {
+        "id": "ssbase",
+        "type": "ui-base",
+        "name": "SmartSense",
+        "path": "/dashboard",
+        "includeClientData": true,
+        "acceptsClientConfig": [
+            "ui-notification",
+            "ui-control"
+        ],
+        "showPathInSidebar": false,
+        "navigationStyle": "default",
+        "titleBarStyle": "default"
+    },
+    {
+        "id": "sstheme",
+        "type": "ui-theme",
+        "name": "SmartSense Theme",
+        "colors": {
+            "surface": "#ffffff",
+            "primary": "#0094ce",
+            "bgPage": "#eeeeee",
+            "groupBg": "#ffffff",
+            "groupOutline": "#cccccc"
+        },
+        "sizes": {
+            "density": "default",
+            "pagePadding": "12px",
+            "groupGap": "12px",
+            "groupBorderRadius": "4px",
+            "widgetGap": "12px"
+        }
+    },
+    {
+        "id": "ba0799409a57cedc",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "@flowfuse/node-red-dashboard": "1.39.0"
+        }
+    }
+]
