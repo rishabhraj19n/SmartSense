@@ -28,7 +28,7 @@ https://wokwi.com/projects/483207255162930177
 - [x] Day 1: circuit, architecture, topic design
 - [x] Day 2: FreeRTOS tasks and ring buffer
 - [x] Day 3: WiFi and MQTT
-- [ ] Day 4: Node-RED dashboard
+- [x] Day 4: Node-RED dashboard
 - [ ] Day 5: offline sync, alerts, remote commands
 - [ ] Day 6: testing and measurements
 - [ ] Day 7: demo video and final README
