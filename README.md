@@ -24,6 +24,15 @@ https://wokwi.com/projects/483207255162930177
 {"id":"node1","seq":128,"ts":1733990400,"temp":27.5,"hum":61.2,"motion":0,"light":2150,"buffered":false}
 ```
 
+## Dashboard
+![Dashboard](docs/dashboard.png)
+
+The Node-RED dashboard shows live temperature, humidity and light gauges, a history chart, motion status and device online/offline state (via MQTT Last Will).
+
+The **Missing readings** counter checks the sequence number of every incoming message. After a simulated network outage it stays at 0, and **Delivered from buffer** shows how many readings were stored on the device and uploaded afterwards, so the receiver itself confirms that no data was lost.
+
+Flow file: [`dashboard/flows.json`](dashboard/flows.json)
+
 ## Progress
 - [x] Day 1: circuit, architecture, topic design
 - [x] Day 2: FreeRTOS tasks and ring buffer
