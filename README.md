@@ -55,5 +55,5 @@ Flow file: [`dashboard/flows.json`](dashboard/flows.json)
 - [x] Day 3: WiFi and MQTT
 - [x] Day 4: Node-RED dashboard
 - [x] Day 5: offline sync, alerts, remote commands
-- [ ] Day 6: testing and measurements
+- [x] Day 6: testing and measurements
 - [ ] Day 7: demo video and final README
