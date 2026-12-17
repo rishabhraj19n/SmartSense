@@ -43,7 +43,7 @@ Flow file: [`dashboard/flows.json`](dashboard/flows.json)
 | Message rate | ~30 messages/min at default 2s sampling interval |
 
 
-![20s outage test](docs/outage_test_clean.png)
+![20s outage test](docs/outage-test-clean.png)
 ![150s overflow test](docs/outage_test_overflow.png)
 
 
