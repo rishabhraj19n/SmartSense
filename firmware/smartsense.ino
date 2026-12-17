@@ -13,7 +13,6 @@
 
 // ---------- Config ----------
 #define BUF_SIZE     64
-#define SAMPLE_MS    2000
 #define NODE_ID      "node1"
 
 #define WIFI_SSID    "Wokwi-GUEST"
@@ -22,10 +21,11 @@
 
 #define MQTT_HOST    "broker.hivemq.com"
 #define MQTT_PORT    1883
-#define TOPIC_PREFIX "rishabhrajj/smartsense/node1"  
+#define TOPIC_PREFIX "rishabhrajj/smartsense/node1"   // must match your README
 
 const char *T_DATA   = TOPIC_PREFIX "/data";
 const char *T_STATUS = TOPIC_PREFIX "/status";
+const char *T_ALERT  = TOPIC_PREFIX "/alert";
 const char *T_CMD    = TOPIC_PREFIX "/cmd";
 
 // ---------- Data type ----------
@@ -36,6 +36,7 @@ struct Reading {
   float    hum;
   uint8_t  motion;
   uint16_t light;
+  uint8_t  alarm;    // 1 while temperature is above the limit
 };
 
 // ---------- Ring buffer ----------
@@ -57,7 +58,6 @@ void bufPush(const Reading &r) {
   xSemaphoreGive(bufMutex);
 }
 
-// Look at the oldest reading without removing it
 bool bufPeek(Reading &r) {
   bool ok = false;
   xSemaphoreTake(bufMutex, portMAX_DELAY);
@@ -69,7 +69,6 @@ bool bufPeek(Reading &r) {
   return ok;
 }
 
-// Remove the oldest reading (call after a successful publish)
 void bufDrop() {
   xSemaphoreTake(bufMutex, portMAX_DELAY);
   if (count > 0) {
@@ -79,24 +78,34 @@ void bufDrop() {
   xSemaphoreGive(bufMutex);
 }
 
-// ---------- PIR interrupt ----------
-volatile bool motionLatched = false;
+// ---------- Shared settings (changed by commands) ----------
+volatile bool     motionLatched = false;
+volatile uint32_t outageUntil   = 0;      // test hook: simulated outage
+volatile uint32_t sampleMs      = 2000;   // sampling period
+volatile float    tempLimit     = 40.0;   // alert threshold (deg C)
+volatile int      ledMode       = 2;      // 0 = off, 1 = on, 2 = auto (follows PIR)
+
 void IRAM_ATTR onMotion() { motionLatched = true; }
 
 DHT dht(DHT_PIN, DHT22);
-volatile uint32_t outageUntil = 0;
 WiFiClient wifiClient;
 PubSubClient mqtt(wifiClient);
-
 
 // ---------- Sensor task ----------
 void sensorTask(void *pv) {
   uint32_t seq = 0;
+  bool alarmOn = false;
   TickType_t lastWake = xTaskGetTickCount();
   for (;;) {
     float t = dht.readTemperature();
     float h = dht.readHumidity();
     if (!isnan(t) && !isnan(h)) {
+      // alarm with 2 degree hysteresis so it doesn't flicker
+      float lim = tempLimit;
+      if (!alarmOn && t > lim) alarmOn = true;
+      else if (alarmOn && t < lim - 2.0) alarmOn = false;
+      if (alarmOn) tone(BUZZER_PIN, 2000); else noTone(BUZZER_PIN);
+
       Reading r;
       r.seq    = seq++;
       r.ts     = millis() / 1000;
@@ -104,25 +113,47 @@ void sensorTask(void *pv) {
       r.hum    = h;
       r.motion = (motionLatched || digitalRead(PIR_PIN)) ? 1 : 0;
       r.light  = analogRead(LDR_PIN);
+      r.alarm  = alarmOn ? 1 : 0;
       motionLatched = false;
-      digitalWrite(LED_PIN, r.motion);
+
+      int mode = ledMode;
+      digitalWrite(LED_PIN, mode == 2 ? r.motion : mode);
       bufPush(r);
     }
-    vTaskDelayUntil(&lastWake, pdMS_TO_TICKS(SAMPLE_MS));
+    vTaskDelayUntil(&lastWake, pdMS_TO_TICKS(sampleMs));
   }
 }
 
-// ---------- MQTT command callback (just prints for now) ----------
+// ---------- Command handler ----------
 void onCmd(char *topic, byte *payload, unsigned int len) {
   Serial.print("[CMD] ");
   Serial.write(payload, len);
   Serial.println();
 
   JsonDocument d;
-  if (deserializeJson(d, payload, len) == DeserializationError::Ok) {
-    if (d["outage"].is<int>()) {
-      outageUntil = millis() + (uint32_t)d["outage"].as<int>() * 1000;
+  if (deserializeJson(d, payload, len) != DeserializationError::Ok) {
+    Serial.println("[CMD] ignored: not valid JSON");
+    return;
+  }
+
+  if (!d["outage"].isNull()) {                       // test hook
+    outageUntil = millis() + (uint32_t)d["outage"].as<int>() * 1000;
+  }
+  if (!d["led"].isNull()) {                          // 0 off, 1 on, 2 auto
+    int v = d["led"].as<int>();
+    if (v >= 0 && v <= 2) {
+      ledMode = v;
+      if (v != 2) digitalWrite(LED_PIN, v);
     }
+  }
+  if (!d["interval"].isNull()) {                     // milliseconds
+    int v = d["interval"].as<int>();
+    sampleMs = constrain(v, 2000, 60000);
+    Serial.printf("[CMD] sampling interval = %u ms\n", (unsigned)sampleMs);
+  }
+  if (!d["limit"].isNull()) {                        // degrees C
+    tempLimit = d["limit"].as<float>();
+    Serial.printf("[CMD] temperature limit = %.1f C\n", (float)tempLimit);
   }
 }
 
@@ -151,7 +182,6 @@ bool ensureConnected() {
   if (!mqtt.connected()) {
     char cid[40];
     snprintf(cid, sizeof(cid), "smartsense-%s-%04X", NODE_ID, (uint16_t)esp_random());
-    // Last Will: broker publishes "offline" if we vanish without saying goodbye
     if (mqtt.connect(cid, NULL, NULL, T_STATUS, 1, true, "offline")) {
       mqtt.publish(T_STATUS, "online", true);
       mqtt.subscribe(T_CMD);
@@ -166,6 +196,7 @@ bool ensureConnected() {
 
 // ---------- Network task ----------
 void networkTask(void *pv) {
+  uint8_t lastAlarm = 0;
   for (;;) {
     if (!ensureConnected()) {
       vTaskDelay(pdMS_TO_TICKS(2000));   // readings stay safe in the ring buffer
@@ -175,6 +206,25 @@ void networkTask(void *pv) {
 
     Reading r;
     while (bufPeek(r)) {
+      // alert event when the alarm state changes (sent before the reading)
+      if (r.alarm != lastAlarm) {
+        float lim = tempLimit;
+        JsonDocument a;
+        a["id"]    = NODE_ID;
+        a["seq"]   = r.seq;
+        a["ts"]    = r.ts;
+        a["type"]  = "overheat";
+        a["state"] = r.alarm ? "ON" : "OFF";
+        a["temp"]  = round(r.temp * 10) / 10.0;
+        a["limit"] = lim;
+        char ab[200];
+        serializeJson(a, ab, sizeof(ab));
+        if (!mqtt.publish(T_ALERT, ab)) break;
+        lastAlarm = r.alarm;
+        Serial.print("[ALERT] ");
+        Serial.println(ab);
+      }
+
       JsonDocument doc;
       doc["id"]       = NODE_ID;
       doc["seq"]      = r.seq;
@@ -183,10 +233,11 @@ void networkTask(void *pv) {
       doc["hum"]      = round(r.hum * 10) / 10.0;
       doc["motion"]   = r.motion;
       doc["light"]    = r.light;
-      // reading is "buffered" if it waited more than 3 s before being sent
+      doc["alarm"]    = r.alarm;
+      doc["dropped"]  = droppedCount;
       doc["buffered"] = ((millis() / 1000) - r.ts) > 3;
 
-      char out[256];
+      char out[320];
       serializeJson(doc, out, sizeof(out));
 
       if (!mqtt.publish(T_DATA, out)) break;   // keep the reading, retry later
