@@ -21,7 +21,7 @@ https://wokwi.com/projects/483207255162930177
 
 ## Data format
 ```json
-{"id":"node1","seq":128,"ts":1733990400,"temp":27.5,"hum":61.2,"motion":0,"light":2150,"buffered":false}
+{"id":"node1","seq":128,"ts":1733990400,"temp":27.5,"hum":61.2,"motion":0,"light":2150,"buffered":false,"alarm":0,"dropped":0}
 ```
 
 ## Dashboard
