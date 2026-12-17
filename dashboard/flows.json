@@ -1,5 +1,12 @@
 [
     {
+        "id": "flow1",
+        "type": "tab",
+        "label": "SmartSense",
+        "disabled": false,
+        "info": ""
+    },
+    {
         "id": "mqdata",
         "type": "mqtt in",
         "z": "flow1",
@@ -379,6 +386,300 @@
         "wires": []
     },
     {
+        "id": "d5_btn_on",
+        "type": "ui-button",
+        "z": "flow1",
+        "group": "ssgroup",
+        "name": "",
+        "label": "LED ON",
+        "order": 10,
+        "width": "4",
+        "height": "1",
+        "emulateClick": false,
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "",
+        "iconPosition": "left",
+        "payload": "{\"led\":1}",
+        "payloadType": "str",
+        "topic": "topic",
+        "topicType": "msg",
+        "buttonColor": "",
+        "textColor": "",
+        "iconColor": "",
+        "enableClick": true,
+        "enablePointerdown": false,
+        "pointerdownPayload": "",
+        "pointerdownPayloadType": "str",
+        "enablePointerup": false,
+        "pointerupPayload": "",
+        "pointerupPayloadType": "str",
+        "x": 180,
+        "y": 60,
+        "wires": [
+            [
+                "d5_cmd"
+            ]
+        ]
+    },
+    {
+        "id": "d5_btn_off",
+        "type": "ui-button",
+        "z": "flow1",
+        "group": "ssgroup",
+        "name": "",
+        "label": "LED OFF",
+        "order": 11,
+        "width": "4",
+        "height": "1",
+        "emulateClick": false,
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "",
+        "iconPosition": "left",
+        "payload": "{\"led\":0}",
+        "payloadType": "str",
+        "topic": "topic",
+        "topicType": "msg",
+        "buttonColor": "",
+        "textColor": "",
+        "iconColor": "",
+        "enableClick": true,
+        "enablePointerdown": false,
+        "pointerdownPayload": "",
+        "pointerdownPayloadType": "str",
+        "enablePointerup": false,
+        "pointerupPayload": "",
+        "pointerupPayloadType": "str",
+        "x": 200,
+        "y": 120,
+        "wires": [
+            [
+                "d5_cmd"
+            ]
+        ]
+    },
+    {
+        "id": "d5_btn_auto",
+        "type": "ui-button",
+        "z": "flow1",
+        "group": "ssgroup",
+        "name": "",
+        "label": "LED AUTO (follows PIR)",
+        "order": 12,
+        "width": "4",
+        "height": "1",
+        "emulateClick": false,
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "",
+        "iconPosition": "left",
+        "payload": "{\"led\":2}",
+        "payloadType": "str",
+        "topic": "topic",
+        "topicType": "msg",
+        "buttonColor": "",
+        "textColor": "",
+        "iconColor": "",
+        "enableClick": true,
+        "enablePointerdown": false,
+        "pointerdownPayload": "",
+        "pointerdownPayloadType": "str",
+        "enablePointerup": false,
+        "pointerupPayload": "",
+        "pointerupPayloadType": "str",
+        "x": 230,
+        "y": 160,
+        "wires": [
+            [
+                "d5_cmd"
+            ]
+        ]
+    },
+    {
+        "id": "d5_sl_int",
+        "type": "ui-slider",
+        "z": "flow1",
+        "group": "ssgroup",
+        "name": "",
+        "label": "Sampling interval (s)",
+        "tooltip": "",
+        "order": 13,
+        "width": "6",
+        "height": "1",
+        "passthru": false,
+        "outs": "end",
+        "thumbLabel": true,
+        "showTicks": "always",
+        "min": "2",
+        "max": "30",
+        "step": "1",
+        "className": "",
+        "x": 230,
+        "y": 220,
+        "wires": [
+            [
+                "d5_fn_int"
+            ]
+        ]
+    },
+    {
+        "id": "d5_fn_int",
+        "type": "function",
+        "z": "flow1",
+        "name": "build interval cmd",
+        "func": "msg.payload = JSON.stringify({ interval: Math.round(Number(msg.payload) * 1000) });\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 460,
+        "y": 220,
+        "wires": [
+            [
+                "d5_cmd"
+            ]
+        ]
+    },
+    {
+        "id": "d5_sl_lim",
+        "type": "ui-slider",
+        "z": "flow1",
+        "group": "ssgroup",
+        "name": "",
+        "label": "Temperature limit (C)",
+        "tooltip": "",
+        "order": 14,
+        "width": "6",
+        "height": "1",
+        "passthru": false,
+        "outs": "end",
+        "thumbLabel": true,
+        "showTicks": "always",
+        "min": "20",
+        "max": "60",
+        "step": "1",
+        "className": "",
+        "x": 230,
+        "y": 280,
+        "wires": [
+            [
+                "d5_fn_lim"
+            ]
+        ]
+    },
+    {
+        "id": "d5_fn_lim",
+        "type": "function",
+        "z": "flow1",
+        "name": "build limit cmd",
+        "func": "msg.payload = JSON.stringify({ limit: Number(msg.payload) });\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 450,
+        "y": 280,
+        "wires": [
+            [
+                "d5_cmd"
+            ]
+        ]
+    },
+    {
+        "id": "d5_cmd",
+        "type": "mqtt out",
+        "z": "flow1",
+        "name": "send command",
+        "topic": "rishabhrajj/smartsense/node1/cmd",
+        "qos": "0",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "broker",
+        "x": 700,
+        "y": 180,
+        "wires": []
+    },
+    {
+        "id": "d5_alert_in",
+        "type": "mqtt in",
+        "z": "flow1",
+        "name": "alerts",
+        "topic": "rishabhrajj/smartsense/node1/alert",
+        "qos": "0",
+        "datatype": "json",
+        "broker": "broker",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 190,
+        "y": 360,
+        "wires": [
+            [
+                "d5_fn_alert"
+            ]
+        ]
+    },
+    {
+        "id": "d5_fn_alert",
+        "type": "function",
+        "z": "flow1",
+        "name": "format alert",
+        "func": "const a = msg.payload;\nif (typeof a !== 'object' || a === null) return null;\nmsg.payload = (a.state === 'ON' ? 'ALERT: ' : 'Cleared: ') + a.type + ' at ' + a.temp + ' C (limit ' + a.limit + ' C), reading #' + a.seq;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 400,
+        "y": 360,
+        "wires": [
+            [
+                "d5_tx_alert"
+            ]
+        ]
+    },
+    {
+        "id": "d5_tx_alert",
+        "type": "ui-text",
+        "z": "flow1",
+        "group": "ssgroup",
+        "order": 15,
+        "width": "12",
+        "height": "1",
+        "name": "",
+        "label": "Last alert",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": true,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 640,
+        "y": 360,
+        "wires": []
+    },
+    {
         "id": "broker",
         "type": "mqtt-broker",
         "name": "HiveMQ public",
@@ -492,7 +793,7 @@
         }
     },
     {
-        "id": "ba0799409a57cedc",
+        "id": "2e807b9dc8398c4a",
         "type": "global-config",
         "env": [],
         "modules": {
