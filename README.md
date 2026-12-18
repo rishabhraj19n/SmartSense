@@ -24,6 +24,15 @@ https://wokwi.com/projects/483207255162930177
 {"id":"node1","seq":128,"ts":1733990400,"temp":27.5,"hum":61.2,"motion":0,"light":2150,"buffered":false,"alarm":0,"dropped":0}
 ```
 
+## Commands and alerts
+
+The device subscribes to the `cmd` topic and accepts:
+- `{"led":1}` / `{"led":0}` / `{"led":2}` — force LED on/off, or return to automatic (follows PIR)
+- `{"interval":5000}` — change the sampling period (2000–60000 ms)
+- `{"limit":35}` — change the temperature alert threshold (°C)
+
+When temperature exceeds the threshold, the device sounds a buzzer and publishes an alert to the `alert` topic (with 2°C hysteresis to avoid flicker). Alerts pass through the same ring buffer as sensor data, so an alert raised during an outage is still delivered once connectivity returns.
+
 ## Dashboard
 ![Dashboard](docs/dashboard.png)
 
