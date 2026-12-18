@@ -37,7 +37,7 @@ Flow file: [`dashboard/flows.json`](dashboard/flows.json)
 
 | Test | Result |
 |---|---|
-| 20s simulated outage | 0 readings lost, ~8-10 delivered from buffer after reconnect |
+| 20s simulated outage | 0 readings lost, ~8-18 delivered from buffer after reconnect |
 | 100s simulated outage | 0 readings lost (within 64-reading / ~128s buffer capacity) |
 | 150s simulated outage | buffer overflow observed as expected; oldest readings overwritten, droppedCount > 0 |
 | Message rate | ~30 messages/min at default 2s sampling interval |
