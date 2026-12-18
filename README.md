@@ -44,7 +44,7 @@ Flow file: [`dashboard/flows.json`](dashboard/flows.json)
 
 
 ![20s outage test](docs/outage-test-clean.png)
-![100s outage test](outage_test_100s.png)
+![100s outage test](docs/outage_test_100s.png)
 ![150s overflow test](docs/outage_test_overflow.png)
 
 
