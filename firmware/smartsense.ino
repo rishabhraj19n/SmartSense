@@ -21,14 +21,14 @@
 
 #define MQTT_HOST    "broker.hivemq.com"
 #define MQTT_PORT    1883
-#define TOPIC_PREFIX "rishabhrajj/smartsense/node1"   // must match your README
+#define TOPIC_PREFIX "rishabhrajj/smartsense/node1"   
 
 const char *T_DATA   = TOPIC_PREFIX "/data";
 const char *T_STATUS = TOPIC_PREFIX "/status";
 const char *T_ALERT  = TOPIC_PREFIX "/alert";
 const char *T_CMD    = TOPIC_PREFIX "/cmd";
 
-// ---------- Data type ----------
+
 struct Reading {
   uint32_t seq;
   uint32_t ts;       // seconds since boot
