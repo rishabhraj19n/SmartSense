@@ -7,6 +7,7 @@ ESP32-based building monitor (simulated in Wokwi) using FreeRTOS, MQTT and Node-
 
 ## Live dashboard
 <a href="https://rishabhraj19n.github.io/SmartSense/" target="_blank" rel="noopener noreferrer">Open live dashboard</a>
+
 Press Run in the simulation first, then open this link. Controls are disabled on the public page, since anyone could send commands to a public topic.
 
 ## Circuit
