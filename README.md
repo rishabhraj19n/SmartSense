@@ -3,7 +3,7 @@
 ESP32-based building monitor (simulated in Wokwi) using FreeRTOS, MQTT and Node-RED, with offline ring-buffer storage for zero data loss.
 
 ## Live simulation
-https://wokwi.com/projects/483207255162930177
+<a href="https://wokwi.com/projects/483207255162930177" target="_blank" rel="noopener noreferrer">Open live simulation (Wokwi)</a>
 
 ## Live dashboard
 https://rishabhraj19n.github.io/SmartSense/
