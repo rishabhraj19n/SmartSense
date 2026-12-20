@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmartSense live dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<style>
+  body { font-family: Arial, sans-serif; background: #f4f6f8; margin: 0; padding: 16px; color: #222; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { color: #666; font-size: 14px; margin-bottom: 12px; }
+  .note { background: #fff8e1; border: 1px solid #f0d080; padding: 10px; border-radius: 6px; font-size: 14px; margin-bottom: 14px; }
+  #conn { font-size: 14px; margin-bottom: 12px; color: #666; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+  .card { background: #fff; border-radius: 8px; padding: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+  .label { font-size: 13px; color: #666; }
+  .value { font-size: 28px; font-weight: bold; margin-top: 4px; }
+  .ok { color: #1a8f3c; }
+  .bad { color: #c62828; }
+  table { border-collapse: collapse; width: 100%; background: #fff; margin-top: 16px; font-size: 13px; }
+  th, td { padding: 6px 8px; border-bottom: 1px solid #eee; text-align: left; }
+</style>
+</head>
+<body>
+
+<h1>SmartSense live dashboard</h1>
+<div class="sub">ESP32 building monitor (simulated in Wokwi). Live data over MQTT from broker.hivemq.com.</div>
+
+<div class="note">
+  This page shows live data only while the Wokwi simulation is running. If the values are
+  frozen or "waiting", open the <a href="https://wokwi.com/projects/483207255162930177">live simulation</a> and press Run.
+  "Missing" counts gaps seen by <em>this</em> browser, so a dropped connection here can also show as a gap.
+</div>
+
+<div id="conn">connecting to broker...</div>
+
+<div class="grid">
+  <div class="card"><div class="label">Temperature (°C)</div><div class="value" id="temp">--</div></div>
+  <div class="card"><div class="label">Humidity (%)</div><div class="value" id="hum">--</div></div>
+  <div class="card"><div class="label">Light (ADC)</div><div class="value" id="light">--</div></div>
+  <div class="card"><div class="label">Motion</div><div class="value" id="motion">--</div></div>
+  <div class="card"><div class="label">Alarm</div><div class="value" id="alarm">--</div></div>
+  <div class="card"><div class="label">Device status</div><div class="value" id="status">waiting</div></div>
+  <div class="card"><div class="label">Readings received</div><div class="value" id="received">0</div></div>
+  <div class="card"><div class="label">Missing readings</div><div class="value ok" id="missing">0</div></div>
+  <div class="card"><div class="label">Delivered from buffer</div><div class="value" id="buffered">0</div></div>
+</div>
+
+<table>
+  <thead><tr><th>seq</th><th>ts (s)</th><th>temp</th><th>hum</th><th>motion</th><th>light</th><th>alarm</th><th>buffered</th></tr></thead>
+  <tbody id="rows"><tr><td colspan="8">no data yet</td></tr></tbody>
+</table>
+
+<script>
+  // Must match TOPIC_PREFIX in the firmware
+  const PREFIX = 'rishabhrajj/smartsense/node1';
+  const BROKER = 'wss://broker.hivemq.com:8884/mqtt';
+
+  let last = null, received = 0, missing = 0, buffered = 0;
+  const recent = [];
+  const $ = id => document.getElementById(id);
+
+  const client = mqtt.connect(BROKER, {
+    clientId: 'web-' + Math.random().toString(16).slice(2, 10),
+    clean: true,
+    keepalive: 60
+  });
+
+  function setConn(text, cls) {
+    $('conn').textContent = text;
+    $('conn').className = cls || '';
+  }
+
+  client.on('connect', () => {
+    setConn('connected to broker', 'ok');
+    client.subscribe([PREFIX + '/data', PREFIX + '/status'], { qos: 0 });
+  });
+  client.on('reconnect', () => setConn('reconnecting...', 'bad'));
+  client.on('offline', () => setConn('offline: browser lost the broker connection', 'bad'));
+  client.on('error', err => setConn('error: ' + err.message, 'bad'));
+
+  client.on('message', (topic, payload) => {
+    const text = payload.toString();
+
+    // Status is published retained, so the last known state arrives on subscribe
+    if (topic === PREFIX + '/status') {
+      $('status').textContent = text;
+      $('status').className = 'value ' + (text === 'online' ? 'ok' : 'bad');
+      return;
+    }
+
+    let d;
+    try { d = JSON.parse(text); } catch (e) { return; }
+    if (d.seq === undefined) return;
+
+    // Device restarted: seq went back to 0, so restart counting instead of flagging a gap
+    if (last !== null && d.seq < last) last = null;
+
+    received++;
+    if (last !== null && d.seq > last + 1) missing += d.seq - last - 1;
+    if (d.buffered) buffered++;
+    last = d.seq;
+
+    $('temp').textContent = d.temp;
+    $('hum').textContent = d.hum;
+    $('light').textContent = d.light;
+    $('motion').textContent = d.motion ? 'Motion' : 'No motion';
+    $('alarm').textContent = d.alarm ? 'ON' : 'OFF';
+    $('alarm').className = 'value ' + (d.alarm ? 'bad' : 'ok');
+    $('received').textContent = received;
+    $('missing').textContent = missing;
+    $('missing').className = 'value ' + (missing === 0 ? 'ok' : 'bad');
+    $('buffered').textContent = buffered;
+
+    recent.unshift(d);
+    recent.length = Math.min(recent.length, 15);
+    $('rows').innerHTML = '';
+    recent.forEach(r => {
+      const tr = document.createElement('tr');
+      [r.seq, r.ts, r.temp, r.hum, r.motion, r.light, r.alarm, r.buffered ? 'yes' : 'no']
+        .forEach(v => {
+          const td = document.createElement('td');
+          td.textContent = v;
+          tr.appendChild(td);
+        });
+      $('rows').appendChild(tr);
+    });
+  });
+</script>
+</body>
+</html>
