@@ -3,89 +3,132 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SmartSense live dashboard</title>
+<title>SmartSense dashboard</title>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
-  body { font-family: Arial, sans-serif; background: #f4f6f8; margin: 0; padding: 16px; color: #222; }
-  h1 { font-size: 22px; margin: 0 0 4px; }
-  .sub { color: #666; font-size: 14px; margin-bottom: 12px; }
-  .note { background: #fff8e1; border: 1px solid #f0d080; padding: 10px; border-radius: 6px; font-size: 14px; margin-bottom: 14px; }
-  #conn { font-size: 14px; margin-bottom: 12px; color: #666; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
-  .card { background: #fff; border-radius: 8px; padding: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
-  .label { font-size: 13px; color: #666; }
-  .value { font-size: 28px; font-weight: bold; margin-top: 4px; }
-  .ok { color: #1a8f3c; }
-  .bad { color: #c62828; }
-  table { border-collapse: collapse; width: 100%; background: #fff; margin-top: 16px; font-size: 13px; }
-  th, td { padding: 6px 8px; border-bottom: 1px solid #eee; text-align: left; }
+  body { margin: 0; background: #eeeeee; font-family: Arial, Helvetica, sans-serif; color: #222; }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 12px; }
+  .group { background: #fff; border-radius: 4px; padding: 14px; box-shadow: 0 1px 2px rgba(0,0,0,.12); margin-bottom: 12px; }
+  .title { font-weight: bold; font-size: 15px; margin: 0 0 4px; text-align: center; }
+  .gauges { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .gauges svg { width: 100%; height: auto; }
+  .row { display: flex; justify-content: space-between; padding: 8px 4px; font-size: 15px; border-bottom: 1px solid #f0f0f0; }
+  .row b { font-weight: bold; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0 16px; }
+  .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .btn { background: #0094ce; color: #fff; text-align: center; padding: 14px; border-radius: 4px; font-size: 14px; letter-spacing: 1px; opacity: .45; }
+  .ok { color: #1a8f3c; } .bad { color: #c62828; }
+  .note { font-size: 13px; color: #555; margin: 0 0 12px; }
+  .conn { font-size: 13px; color: #666; margin-bottom: 8px; }
 </style>
 </head>
 <body>
+<div class="wrap">
 
-<h1>SmartSense live dashboard</h1>
-<div class="sub">ESP32 building monitor (simulated in Wokwi). Live data over MQTT from broker.hivemq.com.</div>
+  <div class="group">
+    <div class="title">SmartSense live dashboard</div>
+    <div class="note">Live data from the ESP32 simulation over MQTT (broker.hivemq.com). Data appears only while the
+      <a href="https://wokwi.com/projects/483207255162930177">Wokwi simulation</a> is running. Controls are disabled here;
+      they work on the author's Node-RED dashboard.</div>
+    <div class="conn" id="conn">connecting to broker...</div>
+    <div class="gauges">
+      <div><div class="title">Temperature</div><svg viewBox="0 0 200 135"><path d="M20 100 A80 80 0 0 1 180 100" stroke="#e8e8e8" stroke-width="14" fill="none"/><path id="g-temp" d="M20 100" stroke="#5cd65c" stroke-width="14" fill="none"/><text id="t-temp" x="100" y="92" text-anchor="middle" font-size="30" font-weight="bold">--</text><text x="100" y="112" text-anchor="middle" font-size="11">°C</text><text x="18" y="130" font-size="11" fill="#888">0</text><text x="182" y="130" text-anchor="end" font-size="11" fill="#888">60</text></svg></div>
+      <div><div class="title">Humidity</div><svg viewBox="0 0 200 135"><path d="M20 100 A80 80 0 0 1 180 100" stroke="#e8e8e8" stroke-width="14" fill="none"/><path id="g-hum" d="M20 100" stroke="#0094ce" stroke-width="14" fill="none"/><text id="t-hum" x="100" y="92" text-anchor="middle" font-size="30" font-weight="bold">--</text><text x="100" y="112" text-anchor="middle" font-size="11">%</text><text x="18" y="130" font-size="11" fill="#888">0</text><text x="182" y="130" text-anchor="end" font-size="11" fill="#888">100</text></svg></div>
+      <div><div class="title">Light (ADC)</div><svg viewBox="0 0 200 135"><path d="M20 100 A80 80 0 0 1 180 100" stroke="#e8e8e8" stroke-width="14" fill="none"/><path id="g-light" d="M20 100" stroke="#0094ce" stroke-width="14" fill="none"/><text id="t-light" x="100" y="92" text-anchor="middle" font-size="30" font-weight="bold">--</text><text x="18" y="130" font-size="11" fill="#888">0</text><text x="182" y="130" text-anchor="end" font-size="11" fill="#888">4095</text></svg></div>
+    </div>
+  </div>
 
-<div class="note">
-  This page shows live data only while the Wokwi simulation is running. If the values are
-  frozen or "waiting", open the <a href="https://wokwi.com/projects/483207255162930177">live simulation</a> and press Run.
-  "Missing" counts gaps seen by <em>this</em> browser, so a dropped connection here can also show as a gap.
+  <div class="group"><div class="title">Temperature and humidity</div><canvas id="chart" height="140"></canvas></div>
+
+  <div class="group">
+    <div class="grid2">
+      <div>
+        <div class="row"><span>Motion</span><b id="motion">--</b></div>
+        <div class="row"><span>Delivered from buffer</span><b id="buffered">0</b></div>
+      </div>
+      <div>
+        <div class="row"><span>Readings received</span><b id="received">0</b></div>
+        <div class="row"><span>Device status</span><b id="status">waiting</b></div>
+      </div>
+      <div>
+        <div class="row"><span>Missing readings</span><b id="missing" class="ok">0</b></div>
+        <div class="row"><span>Alarm</span><b id="alarm">--</b></div>
+      </div>
+    </div>
+    <div class="btns">
+      <div class="btn" title="Available on the Node-RED dashboard">LED ON</div>
+      <div class="btn" title="Available on the Node-RED dashboard">LED OFF</div>
+      <div class="btn" title="Available on the Node-RED dashboard">LED AUTO (follows PIR)</div>
+      <div class="btn" title="Available on the Node-RED dashboard">Sampling interval and limit</div>
+    </div>
+    <div class="row" style="margin-top:10px;border:none"><span>Last alert</span><b id="alert">none yet</b></div>
+  </div>
+
 </div>
-
-<div id="conn">connecting to broker...</div>
-
-<div class="grid">
-  <div class="card"><div class="label">Temperature (°C)</div><div class="value" id="temp">--</div></div>
-  <div class="card"><div class="label">Humidity (%)</div><div class="value" id="hum">--</div></div>
-  <div class="card"><div class="label">Light (ADC)</div><div class="value" id="light">--</div></div>
-  <div class="card"><div class="label">Motion</div><div class="value" id="motion">--</div></div>
-  <div class="card"><div class="label">Alarm</div><div class="value" id="alarm">--</div></div>
-  <div class="card"><div class="label">Device status</div><div class="value" id="status">waiting</div></div>
-  <div class="card"><div class="label">Readings received</div><div class="value" id="received">0</div></div>
-  <div class="card"><div class="label">Missing readings</div><div class="value ok" id="missing">0</div></div>
-  <div class="card"><div class="label">Delivered from buffer</div><div class="value" id="buffered">0</div></div>
-</div>
-
-<table>
-  <thead><tr><th>seq</th><th>ts (s)</th><th>temp</th><th>hum</th><th>motion</th><th>light</th><th>alarm</th><th>buffered</th></tr></thead>
-  <tbody id="rows"><tr><td colspan="8">no data yet</td></tr></tbody>
-</table>
 
 <script>
   // Must match TOPIC_PREFIX in the firmware
   const PREFIX = 'rishabhrajj/smartsense/node1';
   const BROKER = 'wss://broker.hivemq.com:8884/mqtt';
-
-  let last = null, received = 0, missing = 0, buffered = 0;
-  const recent = [];
   const $ = id => document.getElementById(id);
+
+  // ----- gauges: semicircle from left (0) over the top to right (max) -----
+  function pt(f) { const a = Math.PI * (1 - f); return [100 + 80 * Math.cos(a), 100 - 80 * Math.sin(a)]; }
+  function arc(f) {
+    f = Math.max(0.001, Math.min(1, f));
+    const [x, y] = pt(f);
+    return `M20 100 A80 80 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}`;
+  }
+  function setGauge(id, value, min, max) {
+    const f = (value - min) / (max - min);
+    $('g-' + id).setAttribute('d', arc(f));
+    $('t-' + id).textContent = value;
+  }
+
+  // ----- chart -----
+  const MAX_POINTS = 150;
+  const chart = new Chart($('chart'), {
+    type: 'line',
+    data: { labels: [], datasets: [
+      { label: 'Temperature', data: [], borderColor: '#0095ff', pointRadius: 0, borderWidth: 2 },
+      { label: 'Humidity', data: [], borderColor: '#ff0000', pointRadius: 0, borderWidth: 2 }
+    ] },
+    options: { animation: false, scales: { x: { ticks: { maxTicksLimit: 6 } } }, plugins: { legend: { position: 'top' } } }
+  });
+
+  // ----- state -----
+  let last = null, received = 0, missing = 0, buffered = 0;
 
   const client = mqtt.connect(BROKER, {
     clientId: 'web-' + Math.random().toString(16).slice(2, 10),
-    clean: true,
-    keepalive: 60
+    clean: true, keepalive: 60
   });
-
-  function setConn(text, cls) {
-    $('conn').textContent = text;
-    $('conn').className = cls || '';
-  }
 
   client.on('connect', () => {
-    setConn('connected to broker', 'ok');
-    client.subscribe([PREFIX + '/data', PREFIX + '/status'], { qos: 0 });
+    $('conn').textContent = 'connected to broker';
+    client.subscribe([PREFIX + '/data', PREFIX + '/status', PREFIX + '/alert'], { qos: 0 });
   });
-  client.on('reconnect', () => setConn('reconnecting...', 'bad'));
-  client.on('offline', () => setConn('offline: browser lost the broker connection', 'bad'));
-  client.on('error', err => setConn('error: ' + err.message, 'bad'));
+  client.on('reconnect', () => { $('conn').textContent = 'reconnecting...'; });
+  client.on('offline', () => { $('conn').textContent = 'offline: connection to broker lost'; });
+  client.on('error', err => { $('conn').textContent = 'error: ' + err.message; });
 
   client.on('message', (topic, payload) => {
     const text = payload.toString();
 
-    // Status is published retained, so the last known state arrives on subscribe
     if (topic === PREFIX + '/status') {
       $('status').textContent = text;
-      $('status').className = 'value ' + (text === 'online' ? 'ok' : 'bad');
+      $('status').className = text === 'online' ? 'ok' : 'bad';
+      return;
+    }
+
+    if (topic === PREFIX + '/alert') {
+      try {
+        const a = JSON.parse(text);
+        $('alert').textContent = (a.state === 'ON' ? 'ALERT: ' : 'Cleared: ') + a.type +
+          ' at ' + a.temp + ' C (limit ' + a.limit + ' C), reading #' + a.seq;
+        $('alert').className = a.state === 'ON' ? 'bad' : 'ok';
+      } catch (e) {}
       return;
     }
 
@@ -93,38 +136,33 @@
     try { d = JSON.parse(text); } catch (e) { return; }
     if (d.seq === undefined) return;
 
-    // Device restarted: seq went back to 0, so restart counting instead of flagging a gap
+    // device restarted: seq went back to 0
     if (last !== null && d.seq < last) last = null;
-
     received++;
     if (last !== null && d.seq > last + 1) missing += d.seq - last - 1;
     if (d.buffered) buffered++;
     last = d.seq;
 
-    $('temp').textContent = d.temp;
-    $('hum').textContent = d.hum;
-    $('light').textContent = d.light;
+    setGauge('temp', d.temp, 0, 60);
+    setGauge('hum', d.hum, 0, 100);
+    setGauge('light', d.light, 0, 4095);
     $('motion').textContent = d.motion ? 'Motion' : 'No motion';
     $('alarm').textContent = d.alarm ? 'ON' : 'OFF';
-    $('alarm').className = 'value ' + (d.alarm ? 'bad' : 'ok');
+    $('alarm').className = d.alarm ? 'bad' : 'ok';
     $('received').textContent = received;
     $('missing').textContent = missing;
-    $('missing').className = 'value ' + (missing === 0 ? 'ok' : 'bad');
+    $('missing').className = missing === 0 ? 'ok' : 'bad';
     $('buffered').textContent = buffered;
 
-    recent.unshift(d);
-    recent.length = Math.min(recent.length, 15);
-    $('rows').innerHTML = '';
-    recent.forEach(r => {
-      const tr = document.createElement('tr');
-      [r.seq, r.ts, r.temp, r.hum, r.motion, r.light, r.alarm, r.buffered ? 'yes' : 'no']
-        .forEach(v => {
-          const td = document.createElement('td');
-          td.textContent = v;
-          tr.appendChild(td);
-        });
-      $('rows').appendChild(tr);
-    });
+    const now = new Date().toLocaleTimeString();
+    chart.data.labels.push(now);
+    chart.data.datasets[0].data.push(d.temp);
+    chart.data.datasets[1].data.push(d.hum);
+    if (chart.data.labels.length > MAX_POINTS) {
+      chart.data.labels.shift();
+      chart.data.datasets.forEach(s => s.data.shift());
+    }
+    chart.update();
   });
 </script>
 </body>
